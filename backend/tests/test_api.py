@@ -3,7 +3,7 @@ from datetime import timedelta
 
 from app import db
 from app.config import now_ist
-from app.safety import EMERGENCY_TEMPLATE, FALLBACK_TEMPLATE, POSSIBLE_LINE, SELF_HARM_TEMPLATE
+from app.safety import EMERGENCY_TEMPLATE, FALLBACK_TEMPLATE, POSSIBLE_LINE, SELF_HARM_OTHER_TEMPLATE, SELF_HARM_TEMPLATE
 
 from .conftest import send, text, tool
 
@@ -177,6 +177,21 @@ def test_past_history_gets_safety_line_and_continues(client, session, fake):
     assert out["reply"].startswith(POSSIBLE_LINE)
     assert "Which day" in out["reply"]
     assert len(fake.calls) == 1
+
+
+def test_model_can_overrule_a_past_or_denied_reading(client, session, fake):
+    """The second safety layer must not be told to stand down when the first one is unsure."""
+    fake.script = [tool("flag_urgent_symptoms", level="emergency_now", description="symptom may be current")]
+    out = send(client, session, "my father had a heart attack")
+    assert "That check can be wrong" in fake.calls[0][0]["content"]
+    assert "Continue helping normally" not in fake.calls[0][0]["content"]
+    assert out["reply"].startswith(EMERGENCY_TEMPLATE)
+
+
+def test_crisis_about_someone_else_skips_model(client, session, fake):
+    out = send(client, session, "my brother keeps saying he will end his life")
+    assert out["reply"] == SELF_HARM_OTHER_TEMPLATE and fake.calls == []
+    assert out["state"]["mode"] == "crisis"
 
 
 def test_model_side_urgent_flag(client, session, fake):
