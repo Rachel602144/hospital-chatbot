@@ -82,10 +82,10 @@ Patient sees the reply
 
 | Layer | What it does | Honest limit |
 |---|---|---|
-| **Code keyword check** | Three levels: **emergency** (stop, fixed message) · **possible** (*"chest pain last year"* gets "if this is happening now, call 108", then continues) · **none** | English only; misses paraphrases; occasionally over-triggers |
+| **Code keyword check** | Three levels: **emergency** (stop, fixed message) · **possible** (*"chest pain last year"* gets "if this is happening now, call 108", then continues) · **none**. Each symptom is judged by the words around it, so *"no chest pain but he just collapsed"* is an emergency | English only; misses paraphrases and symptoms it has no words for; occasionally over-triggers |
 | **AI urgent flag** | Catches paraphrases the keywords miss (*"feels like an elephant is sitting on his chest"*) and picks *emergency now* or *possibly serious* | Depends on the model; not validated |
 | **Fixed templates** | Emergency and self-harm text is pre-written, never generated | Needs clinical review |
-| **Output guard** | Replaces any reply that claims a booking | Pattern-based |
+| **Output guard** | Replaces replies that claim a booking | Pattern-based, so some wordings still get through |
 
 False alarms are accepted on purpose: showing emergency advice unnecessarily is much less harmful than missing a real emergency.
 
@@ -104,6 +104,21 @@ I tested every behaviour with the real model as well as with automated tests. Re
 | The model asked *"who is making this request?"*, which is unnecessary | Told it to ask only for the 5 required details |
 
 The pattern behind every fix is the same: **don't let the model do what deterministic code can do.**
+
+### What trying to break the safety check found
+
+The first version looked for past or denied words **anywhere** in the message. One such word downgraded everything, so *"no chest pain but he just collapsed"* and *"my father just had a heart attack"* were not treated as emergencies. The model was also told to carry on normally in those cases, so the second layer stood down exactly when the first was wrong. Messages about someone else at risk of self-harm were missed too.
+
+Now a denial covers only the symptom next to it, old symptoms are judged clause by clause, one present symptom is enough, and the model is told the keyword check can be wrong.
+
+Scored on 62 difficult messages that were not used to develop the fix:
+
+| | Before | After |
+|---|---|---|
+| Urgent messages caught | 10 of 35 | 28 of 35 |
+| False alarms | 5 of 27 | 2 of 27 |
+
+These messages were written to break the check, so this is not accuracy on real patients. Most of the remaining misses were wording it didn't know. Common spellings were added afterwards, and symptoms that need clinical input are listed as known misses in `tests/safety_messages.py`. Run `python check_safety.py` for the current score.
 
 ---
 
@@ -140,7 +155,8 @@ pip install -r requirements.txt
 Copy-Item .env.example .env         # macOS/Linux: cp .env.example .env
 # open .env and paste your key after LLM_API_KEY=
 python check_llm.py                 # checks the AI connection
-python -m pytest -q                 # 66 passed
+python -m pytest -q                 # 214 passed
+python check_safety.py              # score of the safety check on labelled messages
 uvicorn app.main:app
 ```
 
@@ -168,7 +184,7 @@ Switching provider (for example to OpenRouter) is a change to `.env`, not to cod
 
 ## Stack
 
-**React** (chat UI) · **FastAPI** (Python API with automatic input validation) · **Groq, `gpt-oss-120b`** (fast, tool-calling, OpenAI-compatible) · **SQLite** (requests and tickets survive restarts, with zero setup) · **pytest** (66 tests with a scripted fake model, so they check my code rather than the model's mood).
+**React** (chat UI) · **FastAPI** (Python API with automatic input validation) · **Groq, `gpt-oss-120b`** (fast, tool-calling, OpenAI-compatible) · **SQLite** (requests and tickets survive restarts, with zero setup) · **pytest** (214 tests with a scripted fake model, so they check my code rather than the model's mood).
 
 ```
 backend/app/
