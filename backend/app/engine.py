@@ -85,7 +85,7 @@ def handle_message(text: str, state: dict, history: list, session_id: str, llm) 
     if level == safety.Level.SELF_HARM:
         state["mode"] = "crisis"
         state["emergency_shown"] = True
-        reply = safety.SELF_HARM_TEMPLATE
+        reply = safety.self_harm_reply(text)
         history.append({"role": "assistant", "content": reply})
         return {"reply": reply, "level": level.value, "used_llm": False, "fallback": False}
 
@@ -112,9 +112,12 @@ def handle_message(text: str, state: dict, history: list, session_id: str, llm) 
     # ---- 3. LLM with tools -----------------------------------------------------
     messages = [{"role": "system", "content": build_system_prompt(state)}]
     if level == safety.Level.POSSIBLE:
-        messages[0]["content"] += ("\nNOTE: the latest message mentions a serious symptom that sounds like past history. "
-                                   "The system has already shown emergency advice. Continue helping normally; "
-                                   "you may add the history as an administrative note if they are requesting an appointment.\n")
+        # The keyword check can misread a message, so the model is asked to judge for itself.
+        messages[0]["content"] += ("\nNOTE: the latest message mentions a serious symptom that a simple keyword check read as "
+                                   "past or denied. That check can be wrong. If the patient may have the symptom now, call "
+                                   "flag_urgent_symptoms with level emergency_now. If it is clearly past or denied, continue "
+                                   "helping normally; you may add the history as an administrative note if they are requesting "
+                                   "an appointment. The system has already shown emergency advice, so do not repeat it.\n")
     messages += history[-HISTORY_MESSAGES:]
 
     tools_used = []
