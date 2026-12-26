@@ -37,11 +37,12 @@ Each entry covers: what we chose, what else we considered, why, the cost of the 
 - **Why:** an emergency must be handled the same way every time, instantly, and even if the AI provider is down.
 - **Three levels:**
   - **EMERGENCY** stops everything and shows the fixed template.
-  - **POSSIBLE** (symptom words + past/negation words) adds an "if this is happening now" line, then continues.
+  - **POSSIBLE** (every symptom is past or denied) adds an "if this is happening now" line, then continues. The model is told that this reading can be wrong and can still flag an emergency.
   - **NONE** proceeds normally.
 - **Second layer:** the model can call `flag_urgent_symptoms` to catch paraphrases. It must pick a level: `emergency_now` (same fixed template as the code check) or `possibly_serious` (adds "if severe or sudden, call 108" and keeps helping). Added after real testing: "headache and dizzy" made the model trigger a full emergency stop, which helped nobody. A missing level is treated as an emergency, the safer direction.
 - **Cost:**
   - Keywords miss paraphrases and non-English text (these are tested and documented as misses).
+  - Working out which symptom a "no" or "last year" belongs to takes a set of rules, which is more code than a plain word list. The first version skipped this and let one past or denied word hide a real emergency. Messages without punctuation are still the weakest case.
   - Keywords produce false positives. We accept those, because showing emergency advice unnecessarily is far less harmful than missing an emergency.
 - **Reconsider if:** a validated multilingual classifier becomes available. It would *add to* the keywords, not replace them.
 

@@ -112,7 +112,7 @@ The loop runs at most `MAX_TOOL_ROUNDS = 4` times, so a confused model can't loo
 
 **Its weakness:** it only knows the phrases in the list. "Elephant sitting on his chest" isn't in the list. That's why the model also has `flag_urgent_symptoms` as a second net. Neither is perfect, and we say so.
 
-**The middle level, POSSIBLE:** "chest pain *last year*" matches a symptom **and** a past-time phrase. The bot doesn't panic, and it doesn't ignore it either. It adds "If this is happening now, call 108…" and then carries on.
+**The middle level, POSSIBLE:** "chest pain *last year*" matches a symptom **and** a past-time phrase. The bot doesn't panic, and it doesn't ignore it either. It adds "If this is happening now, call 108…" and then carries on. This level is only for messages where **every** symptom is past or denied. "No chest pain but he just collapsed" is an emergency, because "no" belongs to the chest pain and not to the collapse.
 
 ### Message 7: "I just want to talk to a real person"
 Two routes lead to the same function, `tools.open_handoff()`:

@@ -7,11 +7,11 @@ There are two kinds of tests, because there are two kinds of behaviour.
 | **Automated** (`backend/tests/`) | *Our code*: safety rules, validation, state, handoff, failures, privacy | `pytest` with a **fake model** that returns scripted outputs | Yes, the same result every run |
 | **Manual** (below) | *The real model's judgement*: tone, refusals, asking one thing at a time | Type the scenario into the running app, compare meaning to the expectation | No, wording varies; judge the meaning |
 
-## Automated: 66 tests, all passing
+## Automated: 214 tests, all passing
 
 Run: `cd backend` then `python -m pytest -v`
 
-Result: **66 passed** (Windows, Python 3.12, and Linux, Python 3.13).
+Result: **214 passed** (Linux, Python 3.13, 26 Dec 2026). The original 66 were also run on Windows, Python 3.12.
 
 | Area | Tests |
 |---|---|
@@ -35,9 +35,14 @@ Result: **66 passed** (Windows, Python 3.12, and Linux, Python 3.13).
 | Regression: database startup deadlock (a real bug found during testing) | 1 |
 | Added after real-model testing: weekday computed by code, calendar in prompt, truthful reply when the model fails after a submit, markdown stripped, two-level model urgency flag (2 tests), handoff honesty line always added | 7 |
 
+| Safety check judges each symptom separately: labelled messages, known mistakes, "an old or denied symptom never hides a present one", crisis reply wording (`test_safety_scope.py`) | 146 |
+| Model is told the keyword check can be wrong and can overrule it; crisis about someone else skips the model | 2 |
+
 **Proof the tests check something:** with the emergency check temporarily removed, 2 tests failed. With the output guard removed, 1 test failed. Both were restored.
 
 ## Manual: real model scenarios
+
+> **To re-run:** the instruction the model gets for past or denied symptoms changed on 26 Dec 2026. The results below are from before that change, so M9, M10 and M11 need another run with the real model.
 
 Run with the real model (`openai/gpt-oss-120b` on Groq) on 17 Oct 2026. Several scenarios failed the first time; the fix is noted, and the result shown is the re-test after the fix.
 
